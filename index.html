@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스마트 결제 추천</title>
+  <style>
+    :root {
+      --primary-color: #4CAF50;
+      --primary-light: #e8f5e9;
+      --bg-color: #f4f7f6;
+      --card-bg: #ffffff;
+      --text-main: #333333;
+      --text-sub: #777777;
+      --border-color: #eeeeee;
+    }
+    
+    body {
+      font-family: 'Pretendard', -apple-system, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 400px;
+      min-height: 100vh;
+      background-color: var(--bg-color);
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    h1 {
+      font-size: 22px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .section {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    /* 탭 스타일 */
+    .tab-container {
+      display: flex;
+      background: #f0f0f0;
+      border-radius: 12px;
+      padding: 4px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      flex: 1;
+      text-align: center;
+      padding: 10px 0;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      font-weight: bold;
+      color: var(--text-sub);
+      cursor: pointer;
+      font-size: 13px;
+      transition: 0.3s;
+    }
+    .tab-btn.active {
+      background: white;
+      color: var(--primary-color);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .sub-label {
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+      margin-top: 20px;
+      font-weight: bold;
+    }
+    .sub-label:first-child { margin-top: 0; }
+
+    /* 결제처 그리드 버튼 */
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(75px, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .target-btn {
+      background: white;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 4px;
+      font-size: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.2s;
+      word-break: keep-all;
+    }
+    .target-btn:hover { border-color: var(--primary-color); }
+    .target-btn.active {
+      background: var(--primary-light);
+      border-color: var(--primary-color);
+      color: #2e7d32;
+      font-weight: bold;
+    }
+
+    /* 금액 입력 */
+    .amount-input-wrapper {
+      position: relative;
+      margin-bottom: 16px;
+      margin-top: 16px;
+    }
+    .amount-input-wrapper input {
+      width: 100%;
+      padding: 14px;
+      padding-right: 40px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 18px;
+      box-sizing: border-box;
+      text-align: right;
+    }
+    .amount-input-wrapper::after {
+      content: "원";
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-sub);
+    }
+
+    /* 결과 영역 */
+    #result-area {
+      display: none;
+      background: var(--primary-color);
+      color: white;
+    }
+    .result-title { font-size: 14px; opacity: 0.9; margin-bottom: 8px; }
+    .best-card-name { font-size: 22px; font-weight: bold; margin-bottom: 4px; }
+    .best-benefit {
+      font-size: 16px;
+      background: rgba(255,255,255,0.2);
+      padding: 8px 12px;
+      border-radius: 8px;
+      display: inline-block;
+    }
+    .sub-result { margin-top: 16px; border-top: 1px solid rgba(255,255,255,0.3); padding-top: 12px; }
+    .sub-card { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; opacity: 0.9; }
+
+    /* --- 내 지갑 설정 UI 스타일 --- */
+    .wallet-card-item {
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      background: #fafafa;
+    }
+    .wallet-card-header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+    }
+    .wallet-card-title { font-weight: bold; font-size: 15px; color: var(--primary-color); }
+    
+    .performance-input-group {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: white;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+    .performance-input-group label { font-size: 13px; font-weight: bold; color: #333; }
+    .performance-input-group input {
+      width: 100px;
+      padding: 6px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      text-align: right;
+      font-size: 14px;
+    }
+
+    .benefit-manage-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      padding: 8px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid #eee;
+    }
+    .benefit-target-name { color: #333; font-weight: bold; }
+    .tier-info { font-size: 11px; color: #00796b; margin-top: -4px; }
+    .limit-input-group {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+    .limit-input-group div { display: flex; align-items: center; gap: 4px; }
+    .limit-input-group input {
+      width: 70px;
+      padding: 6px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="app-container">
+    <h1>💳 스마트 결제 추천</h1>
+
+    <div class="section">
+      <div class="tab-container">
+        <button class="tab-btn active" onclick="switchTab('offline')" id="tab-offline">🏢 현장결제</button>
+        <button class="tab-btn" onclick="switchTab('online')" id="tab-online">📱 인터넷결제</button>
+        <button class="tab-btn" onclick="switchTab('wallet')" id="tab-wallet">👛 내 지갑</button>
+      </div>
+
+      <div id="grid-offline">
+        <div class="sub-label">카페/음식점</div>
+        <div class="target-grid">
+          <button class="target-btn" onclick="selectTarget('카페')">카페</button>
+          <button class="target-btn" onclick="selectTarget('음식점')">음식점</button>
+        </div>
+        <div class="sub-label">편의점</div>
+        <div class="target-grid">
+          <button class="target-btn" onclick="selectTarget('CU')">CU</button>
+          <button class="target-btn" onclick="selectTarget('GS25')">GS25</button>
+          <button class="target-btn" onclick="selectTarget('세븐일레븐')">세븐일레븐</button>
+          <button class="target-btn" onclick="selectTarget('미니스톱')">미니스톱</button>
+          <button class="target-btn" onclick="selectTarget('이마트24')">이마트24</button>
+        </div>
+        <div class="sub-label">헬스&뷰티</div>
+        <div class="target-grid">
+          <button class="target-btn" onclick="selectTarget('올리브영')">올리브영</button>
+          <button class="target-btn" onclick="selectTarget('롭스')">롭스</button>
+          <button class="target-btn" onclick="selectTarget('랄라블라')">랄라블라</button>
+        </div>
+        <div class="sub-label">생활잡화 및 기타</div>
+        <div class="target-grid">
+          <button class="target-btn" onclick="selectTarget('다이소')">다이소</button>
+          <button class="target-btn" onclick="selectTarget('해외결제')">해외결제</button>
+        </div>
+        <div class="amount-input-wrapper">
+          <input type="number" id="amount" placeholder="결제 금액 입력" oninput="calculateBenefits()">
+        </div>
+      </div>
+
+      <div id="grid-online" class="hidden">
+        <div class="sub-label">간편결제</div>
+        <div class="target-grid">
+          <button class="target-btn" onclick="selectTarget('삼성페이')">삼성페이</button>
+          <button class="target-btn" onclick="selectTarget('네이버페이')">네이버페이</button>
+          <button class="target-btn" onclick="selectTarget('카카오페이')">카카오페이</button>
+          <button class="target-btn" onclick="selectTarget('PAYCO')">PAYCO</button>
+          <button class="target-btn" onclick="selectTarget('스마일페이')">스마일페이</button>
+          <button class="target-btn" onclick="selectTarget('coupay')">coupay</button>
+          <button class="target-btn" onclick="selectTarget('SSGPAY')">SSGPAY</button>
+          <button class="target-btn" onclick="selectTarget('L.pay')">L.pay</button>
+        </div>
+        <div class="sub-label">온라인쇼핑 / 배달</div>
+        <div class="target-grid">
+          <button class="target-btn" onclick="selectTarget('쿠팡')">쿠팡</button>
+          <button class="target-btn" onclick="selectTarget('무신사')">무신사</button>
+          <button class="target-btn" onclick="selectTarget('지그재그')">지그재그</button>
+          <button class="target-btn" onclick="selectTarget('W컨셉')">W컨셉</button>
+          <button class="target-btn" onclick="selectTarget('에이블리')">에이블리</button>
+          <button class="target-btn" onclick="selectTarget('배달앱')">배달앱</button>
+        </div>
+        <div class="sub-label">디지털구독</div>
+        <div class="target-grid">
+          <button class="target-btn" onclick="selectTarget('구독')">구독</button>
+        </div>
+        <div class="amount-input-wrapper">
+          <input type="number" id="amount-online" placeholder="결제 금액 입력" oninput="calculateBenefits()">
+        </div>
+      </div>
+
+      <div id="grid-wallet" class="hidden">
+        <div class="sub-label">💳 전월실적 및 한도 관리</div>
+        <div id="wallet-card-list"></div>
+      </div>
+    </div>
+
+    <div id="result-area" class="section">
+      <div class="result-title">이 카드를 꺼내세요! 🏆</div>
+      <div class="best-card-name" id="best-name">-</div>
+      <div class="best-benefit" id="best-desc">-</div>
+      <div class="sub-result" id="sub-results"></div>
+    </div>
+
+  </div>
+
+  <script>
+    // 1. 총 6개의 카드와 세밀한 실적 구간이 설정된 최종 데이터베이스
+    const defaultCards = [
+      {
+        name: "더나은 체크카드",
+        lastMonthAmount: 350000,
+        benefits: [
+          { target: ["쿠팡", "무신사", "지그재그", "W컨셉", "에이블리"], type: "discount", rate: 0.20, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 300000, limit: 6000}] },
+          { target: ["네이버페이", "카카오페이", "PAYCO"], type: "discount", rate: 0.20, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 300000, limit: 6000}] },
+          { target: ["카페"], type: "discount", rate: 0.20, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 300000, limit: 6000}] }
+        ]
+      },
+      {
+        name: "taptap DIGITAL",
+        lastMonthAmount: 400000,
+        benefits: [
+          { target: ["삼성페이", "네이버페이", "카카오페이", "PAYCO", "스마일페이", "coupay", "SSGPAY", "L.pay"], type: "discount", rate: 0.05, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 300000, limit: 10000}, {min: 600000, limit: 15000}, {min: 900000, limit: 20000}] },
+          { target: ["구독"], type: "discount", rate: 0.50, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 300000, limit: 5000}, {min: 600000, limit: 7000}, {min: 900000, limit: 10000}] },
+          { target: ["CU", "GS25", "세븐일레븐", "미니스톱", "이마트24"], type: "discount", rate: 0.10, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 300000, limit: 5000}] },
+          { target: ["올리브영", "롭스", "랄라블라"], type: "discount", rate: 0.10, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 300000, limit: 5000}] },
+          { target: ["다이소"], type: "discount", rate: 0.10, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 300000, limit: 5000}] },
+          { target: ["해외결제"], type: "discount", rate: 0.015, used: 0, 
+            tiers: [{min: 0, limit: 500000}] }
+        ]
+      },
+      {
+        name: "디지로카 London",
+        lastMonthAmount: 0,
+        benefits: [
+          { target: "all", type: "point", rate: 0.017, used: 0, 
+            tiers: [{min: 0, limit: 99999999}] } 
+        ]
+      },
+      {
+        name: "NH20해봄카드",
+        lastMonthAmount: 300000,
+        benefits: [
+          { target: ["카페"], type: "discount", rate: 0.30, used: 0, tiers: [{min: 0, limit: 0}, {min: 300000, limit: 10000}] },
+          { target: ["쿠팡", "무신사", "지그재그", "W컨셉", "에이블리"], type: "discount", rate: 0.10, used: 0, tiers: [{min: 0, limit: 0}, {min: 300000, limit: 10000}] },
+          { target: ["배달앱"], type: "discount", rate: 0.10, used: 0, tiers: [{min: 0, limit: 0}, {min: 300000, limit: 10000}] },
+          { target: ["GS25"], type: "discount", rate: 0.05, used: 0, tiers: [{min: 0, limit: 0}, {min: 300000, limit: 10000}] },
+          { target: ["해외결제"], type: "discount", rate: 0.02, used: 0, tiers: [{min: 0, limit: 0}, {min: 300000, limit: 10000}] }
+        ]
+      },
+      {
+        name: "KB국민 노리2 체크카드",
+        lastMonthAmount: 250000,
+        benefits: [
+          { target: ["카페"], type: "discount", rate: 0.10, used: 0, 
+            tiers: [{min: 0, limit: 3000}] },
+          { target: ["올리브영"], type: "discount", rate: 0.05, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 200000, limit: 20000}, {min: 400000, limit: 30000}, {min: 600000, limit: 40000}, {min: 800000, limit: 50000}] },
+          { target: ["GS25", "CU"], type: "discount", rate: 0.05, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 200000, limit: 20000}, {min: 400000, limit: 30000}, {min: 600000, limit: 40000}, {min: 800000, limit: 50000}] },
+          { target: ["배달앱"], type: "discount", rate: 0.05, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 200000, limit: 1000}] },
+          { target: ["구독"], type: "discount", rate: 0.10, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 200000, limit: 1000}] }
+        ]
+      },
+      {
+        name: "신한카드 The More(더모아)",
+        lastMonthAmount: 350000,
+        benefits: [
+          { target: ["배달앱", "구독", "해외결제"], type: "the_more_double", rate: 0, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 300000, limit: 99999999}] },
+          { target: "all", type: "the_more", rate: 0, used: 0, 
+            tiers: [{min: 0, limit: 0}, {min: 300000, limit: 99999999}] }
+        ]
+      }
+    ];
+
+    // 기존 v3와 충돌하지 않도록 새로운 스토리지 키 적용 (v4)
+    let myCards = JSON.parse(localStorage.getItem('myCards_v4')) || defaultCards;
+    
+    function saveToStorage() {
+      localStorage.setItem('myCards_v4', JSON.stringify(myCards));
+    }
+
+    let currentTarget = "";
+    let currentTab = "offline";
+
+    function switchTab(type) {
+      currentTab = type;
+      document.getElementById('tab-offline').classList.toggle('active', type === 'offline');
+      document.getElementById('tab-online').classList.toggle('active', type === 'online');
+      document.getElementById('tab-wallet').classList.toggle('active', type === 'wallet');
+      
+      document.getElementById('grid-offline').classList.toggle('hidden', type !== 'offline');
+      document.getElementById('grid-online').classList.toggle('hidden', type !== 'online');
+      document.getElementById('grid-wallet').classList.toggle('hidden', type !== 'wallet');
+
+      if (type === 'wallet') renderWallet();
+      resetSelection();
+    }
+
+    function selectTarget(targetName) {
+      currentTarget = targetName;
+      document.querySelectorAll('.target-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if(btn.innerText === targetName) btn.classList.add('active');
+      });
+      calculateBenefits();
+    }
+
+    function resetSelection() {
+      currentTarget = "";
+      document.querySelectorAll('.target-btn').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('result-area').style.display = 'none';
+      document.getElementById('amount').value = ''; 
+      document.getElementById('amount-online').value = ''; 
+    }
+
+    // 전월 실적을 바탕으로 현재 '활성화된 한도'를 계산하는 함수
+    function getActiveLimit(benefit, lastMonthAmount) {
+      const sortedTiers = [...benefit.tiers].sort((a, b) => b.min - a.min);
+      const activeTier = sortedTiers.find(tier => lastMonthAmount >= tier.min) || { limit: 0 };
+      return activeTier.limit;
+    }
+
+    // 내 지갑 랜더링
+    function renderWallet() {
+      const container = document.getElementById('wallet-card-list');
+      container.innerHTML = "";
+
+      myCards.forEach((card, cardIdx) => {
+        let benefitsHTML = "";
+
+        card.benefits.forEach((b, bIdx) => {
+          const displayName = Array.isArray(b.target) ? b.target.slice(0, 3).join(', ') + (b.target.length > 3 ? '..' : '') : b.target;
+          
+          let rateLabel = (b.rate * 100) + '% 혜택';
+          if (b.type === 'the_more') rateLabel = '자투리 포인트 적립';
+          if (b.type === 'the_more_double') rateLabel = '자투리 2배 적립';
+
+          const currentLimit = getActiveLimit(b, card.lastMonthAmount);
+          const limitStatusText = currentLimit === 0 ? `<span style="color:red">실적 미달 (0원)</span>` : `${currentLimit.toLocaleString()}원`;
+
+          benefitsHTML += `
+            <div class="benefit-manage-row">
+              <span class="benefit-target-name">🎯 [${displayName}] (${rateLabel})</span>
+              <div class="tier-info">현재 구간 적용 한도: ${currentLimit >= 9999999 ? '무제한' : limitStatusText}</div>
+              <div class="limit-input-group">
+                <div>
+                  <span style="color:#777">이번 달 사용:</span>
+                  <input type="number" value="${b.used}" onchange="updateUsedAmount(${cardIdx}, ${bIdx}, this.value)">
+                  <span style="color:#777">원</span>
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        const cardHTML = `
+          <div class="wallet-card-item">
+            <div class="wallet-card-header">
+              <span class="wallet-card-title">${card.name}</span>
+              <div class="performance-input-group">
+                <label>💰 전월 사용 금액</label>
+                <div>
+                  <input type="number" value="${card.lastMonthAmount}" onchange="updatePerformance(${cardIdx}, this.value)" placeholder="0"> 원
+                </div>
+              </div>
+            </div>
+            ${benefitsHTML}
+          </div>
+        `;
+        container.insertAdjacentHTML('beforeend', cardHTML);
+      });
+    }
+
+    function updatePerformance(cardIdx, value) {
+      myCards[cardIdx].lastMonthAmount = Number(value) || 0;
+      saveToStorage();
+      renderWallet();
+    }
+
+    function updateUsedAmount(cardIdx, bIdx, value) {
+      myCards[cardIdx].benefits[bIdx].used = Number(value) || 0;
+      saveToStorage();
+    }
+
+    // 더모아 카드 등 모든 로직이 통합된 추천 알고리즘
+    function calculateBenefits() {
+      const activeInputId = currentTab === 'offline' ? 'amount' : 'amount-online';
+      const amountValue = document.getElementById(activeInputId).value;
+      const amount = Number(amountValue) || 0;
+
+      if (!currentTarget) return; 
+
+      let results = [];
+
+      myCards.forEach(card => {
+        let bestBenefitForCard = { value: 0, text: "혜택 없음" };
+
+        card.benefits.forEach(benefit => {
+          const isTargetMatch = Array.isArray(benefit.target) 
+            ? benefit.target.includes(currentTarget) 
+            : (benefit.target === currentTarget || benefit.target === "all");
+
+          if (isTargetMatch) {
+            const activeLimit = getActiveLimit(benefit, card.lastMonthAmount);
+            if (activeLimit === 0) return;
+
+            let theoreticalValue = 0;
+            let typeText = benefit.type === 'discount' ? '할인' : '적립';
+            let isTheMore = false;
+
+            // 더모아 카드 전용 로직
+            if (benefit.type === 'the_more' || benefit.type === 'the_more_double') {
+              isTheMore = true;
+              typeText = '포인트 적립';
+              if (amount >= 5000) {
+                const coin = amount % 1000;
+                theoreticalValue = benefit.type === 'the_more_double' ? coin * 2 : coin;
+              } else {
+                theoreticalValue = 0;
+              }
+            } else {
+              theoreticalValue = amount * benefit.rate;
+            }
+
+            const availableLimit = activeLimit - benefit.used;
+            const actualValue = Math.max(0, Math.min(theoreticalValue, availableLimit));
+            let benefitText = "";
+
+            if (amount > 0) {
+              if (isTheMore && amount < 5000) {
+                 benefitText = `5,000원 미만 결제로 적립 불가`;
+              } else if (availableLimit <= 0) {
+                 benefitText = `이번 달 한도 초과`;
+              } else if (theoreticalValue > availableLimit) {
+                 benefitText = `${actualValue.toLocaleString()}원 ${typeText} (잔여한도 도달)`;
+              } else {
+                 benefitText = `${actualValue.toLocaleString()}원 ${typeText}`;
+              }
+            } else {
+              if (isTheMore) {
+                benefitText = benefit.type === 'the_more_double' ? `자투리 2배 적립 (더모아)` : `자투리 적립 (더모아)`;
+              } else {
+                benefitText = `${(benefit.rate * 100).toFixed(1)}% ${typeText} (남은한도: ${availableLimit >= 9999999 ? '무제한' : availableLimit.toLocaleString() + '원'})`;
+              }
+            }
+
+            if (actualValue > bestBenefitForCard.value || (amount === 0 && (actualValue >= bestBenefitForCard.value))) {
+              bestBenefitForCard = {
+                value: actualValue,
+                rate: benefit.rate,
+                text: benefitText
+              };
+            }
+          }
+        });
+
+        if (bestBenefitForCard.text !== "혜택 없음" && bestBenefitForCard.text !== "이번 달 한도 초과" && bestBenefitForCard.text !== "5,000원 미만 결제로 적립 불가") {
+          results.push({
+            name: card.name,
+            value: bestBenefitForCard.value,
+            rate: bestBenefitForCard.rate,
+            text: bestBenefitForCard.text
+          });
+        }
+      });
+
+      if (amount > 0) {
+        results.sort((a, b) => b.value - a.value);
+      } else {
+        results.sort((a, b) => b.rate - a.rate);
+      }
+
+      renderResults(results);
+    }
+
+    // 결과 렌더링
+    function renderResults(results) {
+      const resultArea = document.getElementById('result-area');
+      const subResultsArea = document.getElementById('sub-results');
+      
+      if (results.length === 0) {
+        document.getElementById('best-name').innerText = "해당되는 혜택 카드가 없습니다";
+        document.getElementById('best-desc').innerText = "실적 미달이거나 잔여 한도가 없습니다.";
+        subResultsArea.innerHTML = "";
+        resultArea.style.display = 'block';
+        return;
+      }
+
+      const best = results[0];
+      document.getElementById('best-name').innerText = best.name;
+      document.getElementById('best-desc').innerText = best.text;
+
+      subResultsArea.innerHTML = "";
+      if (results.length > 1) {
+        for (let i = 1; i < results.length; i++) {
+          subResultsArea.innerHTML += `
+            <div class="sub-card">
+              <span>${i+1}위. ${results[i].name}</span>
+              <span>${results[i].text}</span>
+            </div>
+          `;
+        }
+      }
+      resultArea.style.display = 'block';
+    }
+  </script>
+</body>
+</html>
